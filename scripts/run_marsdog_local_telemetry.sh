@@ -5,12 +5,12 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 install_root="$repo/.runtime/install"
 mode="${1:-}"
 case "$mode" in
-  bridge|bridge-ros) shift ;;
-  *) printf 'Usage: %s {bridge|bridge-ros} [launch arguments]\n' "$0" >&2; exit 2 ;;
+  bridge|bridge-ros|cmd-vel) shift ;;
+  *) printf 'Usage: %s {bridge|bridge-ros|cmd-vel} [arguments]\n' "$0" >&2; exit 2 ;;
 esac
 
 config="${MARSDOG_CAPO_CONFIG:-$repo/config/marsdog_hardware.yaml}"
-if [[ ! -r "$config" ]]; then
+if [[ "$mode" != cmd-vel && ! -r "$config" ]]; then
   printf 'CAPO config unavailable: %s\n' "$config" >&2
   exit 1
 fi
@@ -42,9 +42,15 @@ if [[ "$(ros2 pkg prefix fusion_estimator)" != "$install_root/fusion_estimator" 
   exit 1
 fi
 
+command_socket="$socket_dir/cmd_vel.sock"
+if [[ "$mode" == cmd-vel ]]; then
+  exec ros2 run fusion_estimator marsdog_cmd_vel_relay.py \
+    --ros-args -p "socket_path:=$command_socket" "$@"
+fi
+
 relay_options=()
 if [[ "$mode" == bridge-ros ]]; then
-  relay_options=(enable_command_relay:=true "command_socket:=$socket_dir/cmd_vel.sock")
+  relay_options=(enable_command_relay:=true "command_socket:=$command_socket")
 fi
 exec ros2 launch fusion_estimator marsdog_capo_hardware.launch.py \
   "config:=$config" "local_state_socket:=$state_socket" \

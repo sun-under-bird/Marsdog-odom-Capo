@@ -9,7 +9,7 @@ if [[ "$mode" != plot && "$mode" != record && "$mode" != rviz ]]; then
 fi
 shift
 
-domain="${ROS_DOMAIN_ID:-173}"
+domain="${MARSDOG_CAPO_ROS_DOMAIN_ID:-${ROS_DOMAIN_ID:-173}}"
 localhost="${ROS_LOCALHOST_ONLY:-1}"
 source /opt/ros/humble/setup.bash
 export ROS_DOMAIN_ID="$domain" ROS_LOCALHOST_ONLY="$localhost"

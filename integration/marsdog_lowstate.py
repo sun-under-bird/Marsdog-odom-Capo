@@ -163,11 +163,13 @@ class Aligner:
 
 
 class RosTimeMapper:
-    """Anchor sender monotonic time once; do not compare two hosts' clocks."""
+    """Anchor measurement time to ROS system time for one input session."""
     def __init__(self):
         self.source_origin = self.ros_origin = None
 
-    def stamp(self, source_time, snapshot_time, receipt_ros_ns):
+    def stamp(self, source_time, snapshot_time, receipt_ros_ns, *, receipt_mono_s=None):
         if self.source_origin is None:
-            self.source_origin, self.ros_origin = snapshot_time, receipt_ros_ns
+            # Local datagrams share the receiver's monotonic clock. DDS may not.
+            self.source_origin = snapshot_time if receipt_mono_s is None else receipt_mono_s
+            self.ros_origin = receipt_ros_ns
         return self.ros_origin + round((source_time-self.source_origin)*1e9)

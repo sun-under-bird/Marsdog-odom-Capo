@@ -116,6 +116,15 @@ class AlignmentTests(unittest.TestCase):
         self.assertEqual(mapper.stamp(1234., 1234.01, epoch), epoch-10_000_000)
         self.assertEqual(mapper.stamp(1234.02, 1234.03, epoch+60_000_000), epoch+10_000_000)
 
+    def test_local_ros_clock_mapping_excludes_first_datagram_delay(self):
+        mapper = RosTimeMapper()
+        epoch = 1_800_000_000_000_000_000
+        first = mapper.stamp(10., 10.003, epoch, receipt_mono_s=10.028)
+        self.assertEqual(first, epoch-28_000_000)
+        receipt = epoch+7_000_000
+        second = mapper.stamp(10.032, 10.034, receipt, receipt_mono_s=10.035)
+        self.assertEqual(receipt-second, 3_000_000)
+
     def test_ctypes_matches_independently_compiled_sdk_header(self):
         sdk_path = os.environ.get("MARSDOG_SDK")
         if not sdk_path:

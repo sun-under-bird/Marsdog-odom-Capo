@@ -98,8 +98,19 @@ def main():
                 return
             if sample is None:
                 return
+            clock_before = time.monotonic() if self.local_input else None
             receipt = self.get_clock().now().nanoseconds
-            stamp = self.mapper.stamp(sample.source_time, sample.snapshot_time, receipt)
+            receipt_mono_s = None
+            if clock_before is not None:
+                # Pair the local clocks independently of the first datagram's queueing delay.
+                clock_after = time.monotonic()
+                if clock_after - clock_before > .002:
+                    self.rejected += 1
+                    self.last_error = "Could not sample the local ROS and monotonic clocks together"
+                    return
+                receipt_mono_s = (clock_before + clock_after) / 2
+            stamp = self.mapper.stamp(sample.source_time, sample.snapshot_time, receipt,
+                                      receipt_mono_s=receipt_mono_s)
             lag = (receipt-stamp)*1e-9
             if lag > self.max_lag or lag < -.01:
                 raise RestartRequired(f"ROS/source clock discontinuity or transport lag: {lag:.3f}s")
